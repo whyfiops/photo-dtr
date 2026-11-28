@@ -161,8 +161,8 @@ function updateCutoffDates() {
 
   if (!monthVal) return;
   const parts = monthVal.split("-").map(Number);
-  const year = parts;
-  const month = parts;
+  const year = parts[0];
+  const month = parts[1];
 
   if (mode === "cutoff1") {
     startInput.value = year + "-" + String(month).padStart(2, "0") + "-06";
@@ -182,8 +182,7 @@ function updateCutoffDates() {
 async function loadTimeCard() {
   const empId = document.getElementById("adminEmpSelect").value;
   const startDate = document.getElementById("startDateInput").value;
-  const endDate = document.getElementById("endDateInput").value;
-  const statusEl = document.getElementById("adminStatus");
+  c  const statusEl = document.getElementById("adminStatus");
   const outEl = document.getElementById("timecardOutput");
 
   if (!empId || !startDate || !endDate) {
@@ -231,3 +230,33 @@ async function loadTimeCard() {
         "<td>" + r.work + "</td>" +
         "<td></td>" +
         "<td>" + lateEarly + "</td>" +
+        "<td>" + r.leaveTaken + "</td>" +
+        "<td></td></tr>";
+    }
+
+    outEl.innerHTML =
+      "<div class='tc-header'><div class='tc-title'>Electronic Time Card</div><div style='text-align:right;'><strong>WHYFI OPS v3.3</strong><br>Date: " + data.period + "</div></div>" +
+      "<div class='tc-meta'><div>User ID: " + data.userId + " &nbsp;&nbsp;|&nbsp;&nbsp; √ = Excused</div><div>Name: " + data.name + "</div><div>Department: " + data.dept + "</div></div>" +
+      "<table class='tc-table'><thead><tr><th>Date</th><th>Day Type</th><th>Sche</th><th>In</th><th>Break</th><th>Resume</th><th>Out</th><th>OT</th><th>Done</th><th>Work</th><th>Overtime / Diff OT</th><th>Late In / Early Out</th><th>Leave Taken</th><th>Remark</th></tr></thead><tbody>" + rowsHtml + "</tbody></table>" +
+      "<div class='tc-summary-wrap'>" +
+        "<table class='tc-table' style='width:65%;'><thead><tr><th>Day Type</th><th>Total Days</th><th>Present</th><th>Absent</th><th>Work</th><th>Overtime</th><th>Diff OT</th><th>Late In</th><th>Early Out</th><th>Rate/Hr</th></tr></thead><tbody>" +
+        "<tr><td>Workday</td><td>" + s.workdayTotal + "</td><td>" + (s.workdayPresent || "") + "</td><td>" + (s.workdayAbsent || "") + "</td><td>" + s.workdayHours.toFixed(2) + "</td><td></td><td></td><td>" + (s.workdayLate > 0 ? s.workdayLate.toFixed(2) : "") + "</td><td>" + (s.workdayEarly > 0 ? s.workdayEarly.toFixed(2) : "") + "</td><td></td></tr>" +
+        "<tr><td>Holiday</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>" +
+        "<tr><td>Restday</td><td>" + s.restdayTotal + "</td><td>" + (s.restdayPresent || "") + "</td><td></td><td>" + (s.restdayHours > 0 ? s.restdayHours.toFixed(2) : "") + "</td><td></td><td></td><td>" + (s.restdayLate > 0 ? s.restdayLate.toFixed(2) : "") + "</td><td>" + (s.restdayEarly > 0 ? s.restdayEarly.toFixed(2) : "") + "</td><td></td></tr>" +
+        "<tr><td>Offday</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>" +
+        "<tr style='font-weight:bold; background:#f8f9fa;'><td>Total</td><td>" + totDays + "</td><td>" + totPresent + "</td><td>" + s.workdayAbsent + "</td><td>" + totWork + "</td><td>0.00</td><td>0.00</td><td>" + totLate + "</td><td>" + totEarly + "</td><td></td></tr>" +
+        "</tbody></table>" +
+        "<table class='tc-table' style='width:30%;'><thead><tr><th>Leave Type</th><th>Hours</th></tr></thead><tbody><tr><td>Absent</td><td>" + absentHrs + "</td></tr><tr><td>Vacation Leave</td><td>0.00</td></tr></tbody></table>" +
+      "</div>" +
+      "<div style='margin-top:35px; display:flex; justify-content:flex-end; gap:60px; text-align:center;'><div>___________________________<br>Supervisor/Date</div><div>___________________________<br>" + data.name + "</div></div>" +
+      "<div class='tc-footer'><div>Printed " + data.printedAt + "</div><div>Ravenous Communication Inc - Whyfi Ops Communication Inc</div><div>Total Absent Hrs: " + absentHrs + "</div></div>";
+
+    outEl.classList.remove("hidden");
+  } catch (e) {
+    statusEl.style.color = "#dc3545";
+    statusEl.innerText = "Error generating report: " + e.message;
+  }
+}
+</script>
+</body>
+</html>
