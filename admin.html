@@ -87,7 +87,7 @@
 </div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycby4e4cTu1F-zU5nL5FY3CboYwDql5CPW_06v_n4CduuhtCa9J_mYzJj6ripE9Wy8Cw/exec';
+const API_URL = 'https://google.com';
 
 document.addEventListener("DOMContentLoaded", function() {
   const now = new Date();
@@ -160,9 +160,8 @@ function updateCutoffDates() {
   endInput.readOnly = true;
 
   if (!monthVal) return;
-  const parts = monthVal.split("-").map(Number);
-  const year = parts[0];
-  const month = parts[1];
+  const year = Number(monthVal.slice(0, 4));
+  const month = Number(monthVal.slice(5, 7));
 
   if (mode === "cutoff1") {
     startInput.value = year + "-" + String(month).padStart(2, "0") + "-06";
@@ -182,7 +181,8 @@ function updateCutoffDates() {
 async function loadTimeCard() {
   const empId = document.getElementById("adminEmpSelect").value;
   const startDate = document.getElementById("startDateInput").value;
-  c  const statusEl = document.getElementById("adminStatus");
+  const endDate = document.getElementById("endDateInput").value;
+  const statusEl = document.getElementById("adminStatus");
   const outEl = document.getElementById("timecardOutput");
 
   if (!empId || !startDate || !endDate) {
