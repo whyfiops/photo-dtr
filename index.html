@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Photo DTR</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; display: flex; justify-content: center; padding: 20px; margin: 0; }
+    .card { background: #ffffff; padding: 25px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); width: 100%; max-width: 420px; text-align: center; }
+    h2 { margin: 0 0 8px 0; color: #1c1e21; }
+    #clock { font-size: 1.5rem; font-weight: bold; color: #0066cc; margin-bottom: 18px; }
+    input { width: 100%; padding: 14px; font-size: 1.1rem; border: 2px solid #ccd0d5; border-radius: 8px; text-align: center; margin-bottom: 14px; }
+    input:focus { border-color: #0066cc; outline: none; }
+    button { padding: 14px; font-size: 1rem; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; color: white; transition: 0.2s; }
+    .btn-login { width: 100%; background: #0066cc; }
+    .btn-retry { width: 100%; background: #6c757d; padding: 10px; font-size: 0.9rem; margin-bottom: 12px; }
+    .btn-in { width: 48%; background: #28a745; }
+    .btn-out { width: 48%; background: #dc3545; }
+    button:disabled { background: #cccccc !important; cursor: not-allowed; }
+    .video-container { position: relative; width: 100%; margin: 12px auto; border-radius: 10px; overflow: hidden; background: #111; min-height: 240px; display: flex; align-items: center; justify-content: center; }
+    video { width: 100%; display: block; transform: scaleX(-1); }
+    .status-box { font-size: 0.9rem; padding: 12px; border-radius: 8px; margin-bottom: 12px; text-align: left; background: #f7f8fa; border: 1px solid #e4e6eb; line-height: 1.7; }
+    .ok { color: #28a745; font-weight: bold; }
+    .err { color: #dc3545; font-weight: bold; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h2>Photo DTR</h2>
+  <div id="clock">Loading time...</div>
+
+  <div id="loginSection">
+    <input type="tel" id="empIdInput" placeholder="Enter Employee ID (10XXX)" maxlength="5" inputmode="numeric">
+    <button class="btn-login" id="loginBtn" onclick="handleLogin()">Verify ID & Start Camera</button>
+    <p id="loginError" class="err" style="margin-top: 12px;"></p>
+  </div>
+
+  <div id="dtrSection" class="hidden">
+    <h3 id="empGreeting" style="margin: 0 0 12px 0; color: #333;"></h3>
+    
+    <div class="status-box">
+      <div>📍 GPS Location: <span id="gpsStatus" class="err">Requesting...</span></div>
+      <div>📷 Camera: <span id="camStatus" class="err">Requesting...</span></div>
+    </div>
+
+    <button class="btn-retry" id="retryBtn" onclick="requestHardware()">↻ Enable / Retry Camera & GPS</button>
+
+    <div class="video-container">
+      <video id="video" autoplay muted playsinline></video>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; margin-top: 15px;">
+      <button class="btn-in" id="btnIn" onclick="submitLog('TIME IN')" disabled>TIME IN</button>
+      <button class="btn-out" id="btnOut" onclick="submitLog('TIME OUT')" disabled>TIME OUT</button>
+    </div>
+    <p id="submitStatus" style="font-weight: bold; margin-top: 15px;"></p>
+  </div>
+</div>
+
+<script>
+  const API_URL = 'https://google.com';
+
+  let currentEmp = { id: '', name: '' };
+  let userLocation = null;
+  let cameraReady = false;
+  let activeStream = null;
+
+  setInterval(() => {
+    const now = new Date();
+    document.getElementById('clock').innerText = now.toLocaleTimeString('en-US', { 
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true 
+    });
+  }, 1000);
+
+  async function handleLogin() {
+    const id = document.getElementById('empIdInput').value.trim();
+    const errEl = document.getElementById('loginError');
+    const btn = document.getElementById('loginBtn');
+
+    if (!/^10\d{3}$/.test(id)) {
+      errEl.innerText = "Invalid ID format. Must be 10XXX (e.g., 10001).";
+      return;
+    }
+
+    errEl.innerText = "";
+    btn.disabled = true;
+    btn.innerText = "Verifying...";
+
+    requestHardware();
+
+    try {
+      const response = await fetch(`${API_URL}?action=verify&empId=${encodeURIComponent(id)}`);
+      const res = await response.json();
+
+      if (res.valid) {
+        currentEmp = { id: id, name: res.name };
+        document.getElementById('empGreeting').innerText = `${res.name} (${id})`;
+        document.getElementById('loginSection').classList.add('hidden');
+        document.getElementById('dtrSection').classList.remove('hidden');
+        validateButtons();
+      } else {
+        errEl.innerText = res.error || "Employee ID not found in database.";
+        btn.disabled = false;
+        btn.innerText = "Verify ID & Start Camera";
+      }
+    } catch (err) {
+      errEl.innerText = "Connection error. Check API URL & deployment.";
+      btn.disabled = false;
+      btn.innerText = "Verify ID & Start Camera";
+    }
+  }
+
+  function requestHardware() {
+    checkLocation();
+    startCamera();
+  }
+
+  function checkLocation() {
+    const gpsEl = document.getElementById('gpsStatus');
+    gpsEl.innerText = "Requesting...";
+    gpsEl.className = "err";
+
+    if (!navigator.geolocation) {
+      gpsEl.innerText = "Not supported by browser ✗";
+      return;
+    }
+
+    navigator.geolocation.watchPosition(
+      (pos) => {
+        userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        gpsEl.innerText = "Active ✓";
+        gpsEl.className = "ok";
+        validateButtons();
+      },
+      (err) => {
+        userLocation = null;
+        gpsEl.innerText = "Disabled / Denied (" + err.message + ") ✗";
+        gpsEl.className = "err";
+        validateButtons();
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
+  function startCamera() {
+    const video = document.getElementById('video');
+    const camEl = document.getElementById('camStatus');
+    camEl.innerText = "Requesting...";
+    camEl.className = "err";
+
+    if (activeStream) {
+      activeStream.getTracks().forEach(track => track.stop());
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      camEl.innerText = "Not supported by browser ✗";
+      return;
+    }
+
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false })
+      .then(stream => {
+        activeStream = stream;
+        video.srcObject = stream;
+        video.onloadedmetadata = () => {
+          video.play();
+          cameraReady = true;
+          camEl.innerText = "Active ✓";
+          camEl.className = "ok";
+          validateButtons();
+        };
+      })
+      .catch(err => {
+        cameraReady = false;
+        camEl.innerText = "Disabled / Denied (" + err.name + ") ✗";
+        camEl.className = "err";
+        validateButtons();
+      });
+  }
+
+  function validateButtons() {
+    const canProceed = (userLocation !== null) && cameraReady;
+    document.getElementById('btnIn').disabled = !canProceed;
+    document.getElementById('btnOut').disabled = !canProceed;
+  }
+
+  async function submitLog(type) {
+    if (!userLocation || !cameraReady) return;
+
+    document.getElementById('btnIn').disabled = true;
+    document.getElementById('btnOut').disabled = true;
+    document.getElementById('retryBtn').disabled = true;
+
+    const statusEl = document.getElementById('submitStatus');
+    statusEl.style.color = "#0066cc";
+    statusEl.innerText = "Saving photo & DTR...";
+
+    const video = document.getElementById('video');
+    const captureCanvas = document.createElement('canvas');
+    captureCanvas.width = video.videoWidth || 640;
+    captureCanvas.height = video.videoHeight || 480;
+    const ctx = captureCanvas.getContext('2d');
+    ctx.translate(captureCanvas.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, captureCanvas.width, captureCanvas.height);
+    const imageBase64 = captureCanvas.toDataURL('image/jpeg', 0.8);
+
+    const payload = {
+      empId: currentEmp.id,
+      name: currentEmp.name,
+      type: type,
+      lat: userLocation.lat,
+      lng: userLocation.lng,
+      image: imageBase64
+    };
+
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const res = await response.json();
+
+      if (res.success) {
+        statusEl.style.color = "#28a745";
+        statusEl.innerText = `Success! ${type} recorded at ${res.time}.`;
+        setTimeout(() => location.reload(), 3000);
+      } else {
+        statusEl.style.color = "#dc3545";
+        statusEl.innerText = "Error: " + res.error;
+        document.getElementById('retryBtn').disabled = false;
+        validateButtons();
+      }
+    } catch (err) {
+      statusEl.style.color = "#dc3545";
+      statusEl.innerText = "Network error while saving.";
+      document.getElementById('retryBtn').disabled = false;
+      validateButtons();
+    }
+  }
+</script>
+</body>
+</html>
