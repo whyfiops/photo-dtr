@@ -74,12 +74,21 @@
   let cameraReady = false;
   let activeStream = null;
 
-  function updateClock() {
-    const now = new Date();
-    document.getElementById('clock').innerText = now.toLocaleTimeString('en-US', { 
-      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true 
-    });
-  }
+function updateClock() {
+  const now = new Date();
+  document.getElementById("dateDisplay").textContent = now.toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  });
+  document.getElementById("clock").textContent = now.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true
+  });
+}
   updateClock();
   setInterval(updateClock, 1000);
 
