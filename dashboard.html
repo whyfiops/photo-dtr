@@ -1,133 +1,329 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Employee Dashboard</title>
-<style>
-*{box-sizing:border-box}body{margin:0;font:14px Arial,sans-serif;
-background:#f1f5f9;color:#243047}header{background:#31326f;color:white;
-padding:22px 6%;display:flex;justify-content:space-between;align-items:center}
-header h2{margin:0}main{max-width:1100px;margin:auto;padding:24px}
-.panel{background:white;padding:22px;border-radius:12px;margin-bottom:18px;
-box-shadow:0 3px 14px #18284a0b}h2,h3{margin-top:0}label{display:block;
-margin:12px 0 5px;font-weight:bold}input,select,textarea,button{font:inherit;
-padding:10px;border:1px solid #d4dce7;border-radius:7px;width:100%}
-button{background:#31326f;color:white;border:0;cursor:pointer;margin-top:12px}
-button:hover{background:#4b4d98}.grid{display:grid;grid-template-columns:
-repeat(auto-fit,minmax(180px,1fr));gap:12px}.stats{background:#e6f5f1;
-padding:16px;border-radius:9px}.stats strong{display:block;font-size:25px}
-table{border-collapse:collapse;width:100%;min-width:600px}th,td{text-align:left;
-padding:12px;border-bottom:1px solid #e2e8f0}th{background:#f1f5f9}
-.scroll{overflow:auto}.status{font-size:12px;background:#e2e8f0;padding:5px 8px;
-border-radius:12px}.muted{color:#64748b;font-size:12px}
-.actions button{width:auto;margin:2px;padding:8px 12px}.hidden{display:none}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee & Manager Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; display: flex; justify-content: center; }
+    .container { background: #fff; padding: 25px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); width: 100%; max-width: 960px; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e4e6eb; padding-bottom: 15px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .badge { background: #0066cc; color: #fff; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab-btn { padding: 10px 16px; border: none; border-radius: 8px; background: #e4e6eb; color: #1c1e21; font-weight: bold; cursor: pointer; }
+    .tab-btn.active { background: #0066cc; color: #fff; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 15px; }
+    label { font-size: 0.85rem; font-weight: bold; color: #495057; display: block; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccd0d5; border-radius: 8px; font-size: 0.95rem; }
+    button.login-btn { width: 100%; background: #0066cc; color: #fff; border: none; padding: 12px; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 8px; }
+    button.submit-btn { background: #28a745; color: #fff; border: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    button.act-btn { padding: 6px 12px; border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; margin-right: 4px; }
+    .btn-app { background: #28a745; }
+    .btn-rej { background: #dc3545; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 10px; }
+    th, td { border: 1px solid #dee2e6; padding: 8px; text-align: left; }
+    th { background: #f8f9fa; }
+    .hidden { display: none !important; }
+  </style>
 </head>
 <body>
-<header><div><h2>Employee Portal</h2>
-<div>Requests &amp; Approvals</div></div>
-<a href="index.html" style="color:white">Home</a></header>
-<main>
-<section class="panel">
-<h3>Dashboard access</h3>
-<p class="muted">Demo role selector — replace with authenticated roles in production.</p>
-<div class="grid">
-<div><label>Employee name</label><input id="employee" placeholder="Employee name"></div>
-<div><label>Access level</label><select id="role">
-<option>Staff</option><option>Manager</option><option>Admin</option>
-</select></div>
+
+<div class="container">
+  <!-- GOOGLE SHEET EMAIL + ID LOGIN -->
+  <div id="loginBox" style="max-width: 380px; margin: 30px auto; text-align: center;">
+    <h2>Whyfi Ops Employee Portal</h2>
+    <p style="color:#555; font-size:0.9rem;">Sign in with your registered Gmail / Workspace email and Employee ID</p>
+    <div style="text-align:left; margin-bottom:10px;">
+      <label>Gmail / Google Workspace Email</label>
+      <input type="email" id="loginEmail" placeholder="name@gmail.com">
+    </div>
+    <div style="text-align:left; margin-bottom:10px;">
+      <label>Employee ID</label>
+      <input type="tel" id="loginEmpId" placeholder="10XXX" maxlength="5">
+    </div>
+    <button type="button" class="login-btn" id="sheetLoginBtn">Sign In</button>
+    <p id="loginErr" style="color:#dc3545; font-weight:bold; margin-top:15px;"></p>
+  </div>
+
+  <!-- MAIN DASHBOARD -->
+  <div id="dashBox" class="hidden">
+    <div class="header">
+      <div>
+        <h2 style="margin:0;" id="userNameTitle"></h2>
+        <span style="color:#555; font-size:0.9rem;" id="userMeta"></span>
+      </div>
+      <div>
+        <span class="badge" id="userRoleBadge"></span>
+        <button type="button" onclick="location.reload()" style="margin-left:10px; padding:6px 12px; border-radius:6px; border:1px solid #ccc; cursor:pointer;">Logout</button>
+      </div>
+    </div>
+
+    <!-- ROLE-BASED MENU TABS -->
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabFile" onclick="showTab('fileSection', this)">📝 File Request (OB / OT / Leave)</button>
+      <button type="button" class="tab-btn" id="tabMyReq" onclick="showTab('myReqSection', this)">📋 My Filings</button>
+      <button type="button" class="tab-btn hidden" id="tabMgrApprove" onclick="showTab('mgrApproveSection', this)">✅ 1st Level Approvals (Manager)</button>
+      <button type="button" class="tab-btn hidden" id="tabSubordinates" onclick="showTab('subSection', this)">👥 Subordinates & Time Records</button>
+      <button type="button" class="tab-btn hidden" id="tabAdminApprove" onclick="showTab('adminApproveSection', this)">🛡️ Final Approvals (Admin)</button>
+    </div>
+
+    <!-- 1. FILE REQUEST -->
+    <div id="fileSection">
+      <h3>File Official Business, Overtime, or Leave</h3>
+      <div class="form-grid">
+        <div>
+          <label>Request Type</label>
+          <select id="reqType" onchange="toggleSubType()">
+            <option value="Official Business">Official Business Trip (Missed Time In/Out)</option>
+            <option value="Overtime">Overtime</option>
+            <option value="Leave">Leave</option>
+          </select>
+        </div>
+        <div id="subTypeWrap">
+          <label id="subTypeLabel">Missed Log Type</label>
+          <select id="reqSubType">
+            <option value="Missed Time In">Missed Time In</option>
+            <option value="Missed Time Out">Missed Time Out</option>
+            <option value="Whole Day OB">Whole Day Official Business</option>
+          </select>
+        </div>
+        <div>
+          <label>Date</label>
+          <input type="date" id="reqDate">
+        </div>
+        <div>
+          <label id="timeLabel">Exact Time / Total Hours</label>
+          <input type="text" id="reqTimeHrs" placeholder="e.g., 08:00 AM or 2.5 hrs">
+        </div>
+      </div>
+      <div style="margin-bottom:15px;">
+        <label>Reason / Itinerary Details</label>
+        <textarea id="reqReason" rows="3" placeholder="Enter destination, client name, or reason..."></textarea>
+      </div>
+      <button type="button" class="submit-btn" id="submitReqBtn" onclick="submitFiling()">Submit Request</button>
+      <p id="fileStatus" style="font-weight:bold;"></p>
+    </div>
+
+    <!-- 2. MY FILINGS -->
+    <div id="myReqSection" class="hidden">
+      <h3>My Submitted Requests</h3>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Type</th><th>Details</th><th>Date</th><th>Time/Hrs</th><th>Manager</th><th>Admin</th><th>Final Status</th></tr>
+        </thead>
+        <tbody id="myReqBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 3. MANAGER: 1ST LEVEL APPROVALS -->
+    <div id="mgrApproveSection" class="hidden">
+      <h3>Pending 1st Level Approvals (Subordinates)</h3>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Employee</th><th>Type</th><th>Details</th><th>Date</th><th>Time/Hrs</th><th>Reason</th><th>Action</th></tr>
+        </thead>
+        <tbody id="mgrQueueBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 4. MANAGER: SUBORDINATES & TIME RECORDS -->
+    <div id="subSection" class="hidden">
+      <h3>My Subordinates & Time Records</h3>
+      <div style="max-width: 350px; margin-bottom: 15px;">
+        <label>Select Subordinate</label>
+        <select id="subSelect" onchange="fetchSubLogs()"></select>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Timestamp</th><th>Type</th><th>Coordinates</th><th>Map</th><th>Photo</th></tr>
+        </thead>
+        <tbody id="subLogsBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 5. ADMIN: FINAL APPROVALS -->
+    <div id="adminApproveSection" class="hidden">
+      <h3>Pending Final Approvals (Manager-Approved Requests)</h3>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Employee</th><th>Type</th><th>Details</th><th>Date</th><th>Time/Hrs</th><th>Reason</th><th>Action</th></tr>
+        </thead>
+        <tbody id="adminQueueBody"></tbody>
+      </table>
+    </div>
+  </div>
 </div>
-</section>
-<section class="grid" id="stats"></section>
-<section class="panel" id="filing">
-<h3>File a request</h3>
-<form id="form">
-<label>Request type</label>
-<select id="type">
-<option value="Business">Official Business Trip</option>
-<option value="Missed">Missed Time In / Time Out</option>
-<option value="Overtime">Overtime</option>
-<option value="Leave">Leave</option>
-</select>
-<div id="leaveField" class="hidden">
-<label>Leave type</label>
-<select id="leave"><option>Vacation Leave</option><option>Sick Leave</option>
-<option>Paternity Leave</option><option>Maternity Leave</option></select>
-</div>
-<div class="grid">
-<div><label>Date</label><input type="date" id="date" required></div>
-<div><label>Start time (if applicable)</label><input type="time" id="start"></div>
-<div><label>End time (if applicable)</label><input type="time" id="end"></div>
-</div>
-<label>Reason / details</label>
-<textarea id="reason" rows="3" required></textarea>
-<button type="submit">Submit request</button>
-</form>
-</section>
-<section class="panel">
-<h3>Request register</h3>
-<div class="scroll"><table>
-<thead><tr><th>Employee</th><th>Request</th><th>Date</th><th>Details</th>
-<th>Status</th><th>Action</th></tr></thead>
-<tbody id="rows"></tbody>
-</table></div>
-</section>
-</main>
+
 <script>
-const $=id=>document.getElementById(id);
-let requests=JSON.parse(localStorage.getItem("employeeRequests")||"[]");
-const save=()=>localStorage.setItem("employeeRequests",JSON.stringify(requests));
-const labels={Business:"Official Business Trip",Missed:"Missed Time",
-Overtime:"Overtime",Leave:"Leave"};
-function visible(){
- let r=$("role").value;
- if(r==="Staff")return requests.filter(x=>x.employee===$("employee").value.trim());
- if(r==="Manager")return requests.filter(x=>x.type!=="Missed");
- return requests.filter(x=>x.type!=="Missed");
+const API_URL = 'https://google.com';
+let user = null;
+
+document.addEventListener("DOMContentLoaded", function() {
+  document.getElementById("sheetLoginBtn").addEventListener("click", handleSheetLogin);
+  document.getElementById("loginEmpId").addEventListener("keyup", function(e) {
+    if (e.key === "Enter") handleSheetLogin();
+  });
+});
+
+async function handleSheetLogin() {
+  const email = document.getElementById("loginEmail").value.trim();
+  const empId = document.getElementById("loginEmpId").value.trim();
+  const errEl = document.getElementById("loginErr");
+  const btn = document.getElementById("sheetLoginBtn");
+
+  if (!email || !empId) {
+    errEl.style.color = "#dc3545";
+    errEl.textContent = "Please enter both your Email and Employee ID.";
+    return;
+  }
+
+  btn.disabled = true;
+  errEl.style.color = "#0066cc";
+  errEl.textContent = "Checking Google Sheet records...";
+
+  try {
+    const url = API_URL + "?action=loginUser&email=" + encodeURIComponent(email) + "&empId=" + encodeURIComponent(empId);
+    const res = await fetch(url).then(r => r.json());
+
+    if (!res.valid) {
+      btn.disabled = false;
+      errEl.style.color = "#dc3545";
+      errEl.textContent = res.error;
+      return;
+    }
+
+    user = res;
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("dashBox").classList.remove("hidden");
+
+    document.getElementById("userNameTitle").textContent = user.name + " (" + user.empId + ")";
+    document.getElementById("userMeta").textContent = user.dept + " • " + user.email;
+    document.getElementById("userRoleBadge").textContent = "Role: " + user.role;
+
+    if (user.role === "Manager" || user.role === "Admin") {
+      document.getElementById("tabMgrApprove").classList.remove("hidden");
+      document.getElementById("tabSubordinates").classList.remove("hidden");
+    }
+    if (user.role === "Admin") {
+      document.getElementById("tabAdminApprove").classList.remove("hidden");
+    }
+
+    loadDashboardData();
+  } catch (e) {
+    btn.disabled = false;
+    errEl.style.color = "#dc3545";
+    errEl.textContent = "Connection error: " + e.message;
+  }
 }
-function render(){
- $("filing").classList.toggle("hidden",$("role").value!=="Staff");
- let a=visible(),pending=a.filter(x=>x.status.includes("Pending")).length;
- $("stats").innerHTML=["Total requests","Pending","Approved"].map((s,i)=>
- '<div class="stats"><strong>'+[a.length,pending,
- a.filter(x=>x.status==="Approved").length][i]+'</strong>'+s+'</div>').join("");
- $("rows").replaceChildren();
- a.forEach(x=>{
- let tr=document.createElement("tr");
- [x.employee,x.type==="Leave"?x.leave:labels[x.type],x.date,
- x.reason,x.status].forEach(v=>{let td=document.createElement("td");
- td.textContent=v;tr.append(td)});
- let td=document.createElement("td");td.className="actions";
- let role=$("role").value;
- let can=(role==="Manager"&&x.status==="Pending Manager")||
- (role==="Admin"&&x.status==="Pending Admin");
- if(can){
- ["Approve","Reject"].forEach(action=>{
- let b=document.createElement("button");b.textContent=action;
- b.onclick=()=>{
- x.status=action==="Reject"?"Rejected":
- role==="Manager"?"Pending Admin":"Approved";
- save();render();
- };td.append(b);
- });
- }
- tr.append(td);$("rows").append(tr);
- });
+function showTab(sectionId, btn) {
+["fileSection", "myReqSection", "mgrApproveSection", "subSection", "adminApproveSection"].forEach(function(id) {
+document.getElementById(id).classList.add("hidden");
+});
+document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.remove("active"); });
+document.getElementById(sectionId).classList.remove("hidden");
+btn.classList.add("active");
 }
-$("type").onchange=()=>$("leaveField").classList.toggle("hidden",$("type").value!=="Leave");
-$("role").onchange=render;$("employee").oninput=render;
-$("form").onsubmit=e=>{
- e.preventDefault();
- let employee=$("employee").value.trim();
- if(!employee){alert("Enter employee name.");return}
- requests.push({employee,type:$("type").value,leave:$("leave").value,
- date:$("date").value,start:$("start").value,end:$("end").value,
- reason:$("reason").value,status:$("type").value==="Missed"?
- "Pending Manager":"Pending Manager"});
- save();$("reason").value="";render();
+function toggleSubType() {
+const type = document.getElementById("reqType").value;
+const subSel = document.getElementById("reqSubType");
+const subLabel = document.getElementById("subTypeLabel");
+subSel.innerHTML = "";
+let options = [];
+if (type === "Leave") {
+subLabel.textContent = "Leave Type";
+options = ["Vacation Leave", "Sick Leave", "Paternity Leave", "Maternity Leave"];
+} else if (type === "Official Business") {
+subLabel.textContent = "Official Business Type";
+options = ["Missed Time In", "Missed Time Out", "Whole Day OB"];
+} else {
+subLabel.textContent = "Overtime Type";
+options = ["Regular Overtime", "Restday Overtime"];
+}
+options.forEach(function(opt) {
+const o = document.createElement("option");
+o.value = opt;
+o.textContent = opt;
+subSel.appendChild(o);
+});
+}
+async function submitFiling() {
+const btn = document.getElementById("submitReqBtn");
+const statusEl = document.getElementById("fileStatus");
+const payload = {
+action: "fileRequest",
+empId: user.empId,
+name: user.name,
+managerId: user.managerId,
+type: document.getElementById("reqType").value,
+subType: document.getElementById("reqSubType").value,
+date: document.getElementById("reqDate").value,
+timeOrHrs: document.getElementById("reqTimeHrs").value.trim(),
+reason: document.getElementById("reqReason").value.trim()
 };
-render();
-</script>
-</body>
-</html>
+if (!payload.date || !payload.timeOrHrs || !payload.reason) {
+statusEl.style.color = "#dc3545";
+statusEl.textContent = "Please fill in Date, Time/Hours, and Reason.";
+return;
+}
+btn.disabled = true;
+statusEl.style.color = "#0066cc";
+statusEl.textContent = "Submitting request...";
+const res = await fetch(API_URL, {
+method: "POST",
+headers: { "Content-Type": "text/plain;charset=utf-8" },
+body: JSON.stringify(payload)
+}).then(r => r.json());
+btn.disabled = false;
+if (res.success) {
+statusEl.style.color = "#28a745";
+statusEl.textContent = "Request submitted! Reference ID: " + res.reqId;
+document.getElementById("reqReason").value = "";
+loadDashboardData();
+} else {
+statusEl.style.color = "#dc3545";
+statusEl.textContent = "Error: " + res.error;
+}
+}
+async function loadDashboardData() {
+const data = await fetch(API_URL + "?action=getDashboardData&empId=" + user.empId + "&role=" + user.role).then(r => r.json());
+if (!data.success) return;
+document.getElementById("myReqBody").innerHTML = data.myRequests.map(function(r) {
+return "" + r.reqId + "" + r.type + "" + r.subType + "" + r.date + "" + r.timeOrHrs + "" + r.mgrStatus + "" + r.admStatus + "" + r.finalStatus + "";
+}).join("") || "No filings yet.";
+document.getElementById("mgrQueueBody").innerHTML = data.managerQueue.map(function(r) {
+return "" + r.reqId + "" + r.name + " (" + r.empId + ")" + r.type + "" + r.subType + "" + r.date + "" + r.timeOrHrs + "" + r.reason + "" +
+"<button class='act-btn btn-app' onclick="processApproval('" + r.reqId + "','Manager','Approved')">Approve" +
+"<button class='act-btn btn-rej' onclick="processApproval('" + r.reqId + "','Manager','Rejected')">Reject";
+}).join("") || "No pending subordinate requests.";
+const subSel = document.getElementById("subSelect");
+if (data.subordinates.length > 0) {
+subSel.innerHTML = data.subordinates.map(function(s) {
+return "" + s.id + " - " + s.name + "";
+}).join("");
+fetchSubLogs();
+} else {
+subSel.innerHTML = "No subordinates assigned";
+}
+document.getElementById("adminQueueBody").innerHTML = data.adminQueue.map(function(r) {
+return "" + r.reqId + "" + r.name + " (" + r.empId + ")" + r.type + "" + r.subType + "" + r.date + "" + r.timeOrHrs + "" + r.reason + "" +
+"<button class='act-btn btn-app' onclick="processApproval('" + r.reqId + "','Admin','Approved')">Final Approve" +
+"<button class='act-btn btn-rej' onclick="processApproval('" + r.reqId + "','Admin','Rejected')">Reject";
+}).join("") || "No requests awaiting final approval.";
+}
+async function processApproval(reqId, level, decision) {
+await fetch(API_URL, {
+method: "POST",
+headers: { "Content-Type": "text/plain;charset=utf-8" },
+body: JSON.stringify({ action: "approveRequest", reqId: reqId, level: level, decision: decision })
+});
+loadDashboardData();
+}
+async function fetchSubLogs() {
+const subId = document.getElementById("subSelect").value;
+if (!subId) return;
+const logs = await fetch(API_URL + "?action=getSubLogs&subId=" + subId).then(r => r.json());
+document.getElementById("subLogsBody").innerHTML = logs.map(function(l) {
+return "" + l.time + "" + l.type + "" + l.coords + "View MapView Photo";
+}).join("") || "No time logs found.";
+}
