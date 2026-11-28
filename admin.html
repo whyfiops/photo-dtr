@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Electronic Time Card</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; display: flex; justify-content: center; }
+    .admin-card { background: #ffffff; padding: 25px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); width: 100%; max-width: 950px; }
+    h2 { margin: 0 0 15px 0; color: #1c1e21; }
+    input, select { width: 100%; padding: 12px; font-size: 1rem; border: 2px solid #ccd0d5; border-radius: 8px; margin-bottom: 12px; }
+    input:focus, select:focus { border-color: #0066cc; outline: none; }
+    button { padding: 12px 20px; font-size: 1rem; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; color: white; transition: 0.2s; }
+    .btn-primary { background: #0066cc; }
+    .btn-print { background: #28a745; }
+    .err { color: #dc3545; font-weight: bold; }
+    .hidden { display: none !important; }
+
+    /* Filter Grid */
+    .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #dee2e6; margin-bottom: 15px; }
+    .filter-grid label { font-size: 0.85rem; font-weight: bold; color: #495057; display: block; margin-bottom: 4px; }
+
+    /* Electronic Time Card Print Layout */
+    .timecard-sheet { background: white; padding: 20px; border: 1px solid #ccc; font-size: 12px; color: #000; overflow-x: auto; margin-top: 15px; }
+    .tc-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 8px; }
+    .tc-title { font-size: 20px; font-weight: bold; }
+    .tc-meta { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 8px; flex-wrap: wrap; gap: 10px; }
+    table.tc-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    table.tc-table th, table.tc-table td { border: 1px solid #999; padding: 4px 6px; text-align: center; }
+    table.tc-table th { background: #f1f3f5; font-weight: bold; }
+    .late-red { color: #d9534f; font-weight: bold; }
+    .tc-summary-wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .tc-footer { margin-top: 30px; display: flex; justify-content: space-between; border-top: 1px solid #000; padding-top: 6px; font-size: 11px; }
+
+    @media print {
+      body { background: white; padding: 0; }
+      .no-print { display: none !important; }
+      .admin-card { box-shadow: none; padding: 0; max-width: 100%; }
+      .timecard-sheet { border: none; padding: 0; margin-top: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="admin-card">
+  <!-- Admin PIN Gate -->
+  <div id="adminPinBox" style="max-width: 340px; margin: 30px auto; text-align: center;">
+    <h2>Admin Attendance Portal</h2>
+    <input type="password" id="adminPinInput" placeholder="Enter Admin PIN" style="text-align:center;" onkeyup="if(event.key==='Enter') verifyAdminPin()">
+    <button class="btn-primary" style="width: 100%;" onclick="verifyAdminPin()">Unlock Admin Menu</button>
+    <p id="adminPinErr" class="err"></p>
+  </div>
+
+  <!-- Admin Dashboard -->
+  <div id="adminDashboard" class="hidden">
+    <div class="no-print">
+      <h2>Electronic Time Card Generator</h2>
+      <div class="filter-grid">
+        <div>
+          <label>Employee</label>
+          <select id="adminEmpSelect"><option value="">Loading employees...</option></select>
+        </div>
+        <div>
+          <label>Period Mode</label>
+          <select id="periodMode" onchange="updateCutoffDates()">
+            <option value="cutoff1">Monthly Cutoff: 6th to 20th</option>
+            <option value="cutoff2">Monthly Cutoff: 21st to 5th</option>
+            <option value="custom">Custom Date Range</option>
+          </select>
+        </div>
+        <div id="monthPickerWrap">
+          <label>Select Month & Year</label>
+          <input type="month" id="cutoffMonth" onchange="updateCutoffDates()">
+        </div>
+        <div>
+          <label>Start Date</label>
+          <input type="date" id="startDateInput">
+        </div>
+        <div>
+          <label>End Date</label>
+          <input type="date" id="endDateInput">
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+        <button class="btn-primary" onclick="loadTimeCard()">Generate Time Card</button>
+        <button class="btn-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+      </div>
+      <p id="adminStatus" style="font-weight: bold;"></p>
+    </div>
+
+    <!-- Printable Time Card Container -->
+    <div id="timecardOutput" class="timecard-sheet hidden"></div>
+  </div>
+</div>
+
+<script>
+  const API_URL = 'https://google.com';
+
+  // Initialize default month to current month
+  const nowInit = new Date();
+  document.getElementById('cutoffMonth').value = `${nowInit.getFullYear()}-${String(nowInit.getMonth() + 1).padStart(2, '0')}`;
+  updateCutoffDates();
+
+  async function verifyAdminPin() {
+    const pin = document.getElementById('adminPinInput').value.trim();
+    const errEl = document.getElementById('adminPinErr');
+    errEl.innerText = "Checking PIN...";
+
+    try {
+      const res = await fetch(`${API_URL}?action=adminLogin&pin=${encodeURIComponent(pin)}`).then(r => r.json());
+      if (res.valid) {
+        document.getElementById('adminPinBox').classList.add('hidden');
+        document.getElementById('adminDashboard').classList.remove('hidden');
+        fetchEmployees();
+      } else {
+        errEl.innerText = "Incorrect Admin PIN.";
+      }
+    } catch (e) {
+      errEl.innerText = "Connection error. Check API URL.";
+    }
+  }
+
+  async function fetchEmployees() {
+    const sel = document.getElementById('adminEmpSelect');
+    try {
+      const list = await fetch(`${API_URL}?action=getEmployees`).then(r => r.json());
+      sel.innerHTML = list.map(emp => `<option value="${emp.id}">${emp.id} - ${emp.name}</option>`).join('');
+    } catch (e) {
+      sel.innerHTML = `<option value="">Error loading employees</option>`;
+    }
+  }
+
+  function updateCutoffDates() {
+    const mode = document.getElementById('periodMode').value;
+    const monthVal = document.getElementById('cutoffMonth').value;
+    const monthWrap = document.getElementById('monthPickerWrap');
+    const startInput = document.getElementById('startDateInput');
+    const endInput = document.getElementById('endDateInput');
+
+    if (mode === 'custom') {
+      monthWrap.classList.add('hidden');
+      startInput.readOnly = false;
+      endInput.readOnly = false;
+      return;
+    }
+
+    monthWrap.classList.remove('hidden');
+    startInput.readOnly = true;
+    endInput.readOnly = true;
+
+    if (!monthVal) return;
+    const [year, month] = monthVal.split('-').map(Number);
+
+    if (mode === 'cutoff1') {
+      startInput.value = `${year}-${String(month).padStart(2, '0')}-06`;
+      endInput.value = `${year}-${String(month).padStart(2, '0')}-20`;
+    } else if (mode === 'cutoff2') {
+      startInput.value = `${year}-${String(month).padStart(2, '0')}-21`;
+      let nextYear = year;
+      let nextMonth = month + 1;
+      if (nextMonth > 12) {
+        nextMonth = 1;
+        nextYear++;
+      }
+      endInput.value = `${nextYear}-${String(nextMonth).padStart(2, '0')}-05`;
+    }
+  }
+
+  async function loadTimeCard() {
+    const empId = document.getElementById('adminEmpSelect').value;
+    const startDate = document.getElementById('startDateInput').value;
+    const endDate = document.getElementById('endDateInput').value;
+    const statusEl = document.getElementById('adminStatus');
+    const outEl = document.getElementById('timecardOutput');
+
+    if (!empId || !startDate || !endDate) {
+      statusEl.style.color = "#dc3545";
+      statusEl.innerText = "Please select an employee and valid dates.";
+      return;
+    }
+
+    statusEl.style.color = "#0066cc";
+    statusEl.innerText = "Generating Electronic Time Card...";
+    outEl.classList.add('hidden');
+
+    try {
+      const url = `${API_URL}?action=generateDTR&empId=${encodeURIComponent(empId)}&startDate=${startDate}&endDate=${endDate}`;
+      const data = await fetch(url).then(r => r.json());
+
+      if (!data.success) {
+        statusEl.style.color = "#dc3545";
+        statusEl.innerText = data.error;
+        return;
+      }
+
+      statusEl.innerText = "";
+      const s = data.summary;
+      const totDays = s.workdayTotal + s.restdayTotal;
+      const totPresent = s.workdayPresent + s.restdayPresent;
+      const totWork = (s.workdayHours + s.restdayHours).toFixed(2);
+      const totLate = (s.workdayLate + s.restdayLate).toFixed(2);
+      const totEarly = (s.workdayEarly + s.restdayEarly).toFixed(2);
+      const absentHrs = (s.workdayAbsent * 8).toFixed(2);
+
+      let rowsHtml = data.rows.map(r => `
+        <tr>
+          <td style="text-align:left;">${r.date}</td>
+          <td>${r.dayType}</td>
+          <td>${r.sche}</td>
+          <td class="${r.late ? 'late-red' : ''}">${r.inTime}</td>
+          <td></td>
+          <td></td>
+          <td>${r.outTime}</td>
+          <td></td>
+          <td></td>
+          <td>${r.work}</td>
+          <td></td>
+          <td>${r.late || r.early ? `${r.late} ${r.early}`.trim() : ''}</td>
+          <td>${r.leaveTaken}</td>
+          <td></td>
+        </tr>
+      `).join('');
+
+      outEl.innerHTML = `
+        <div class="tc-header">
+          <div class="tc-title">Electronic Time Card</div>
+          <div style="text-align:right;">
+            <strong>WHYFI OPS v3.3</strong><br>
+            Date: ${data.period}
+          </div>
+        </div>
+        <div class="tc-meta">
