@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>Photo DTR</title>
+  <title>Face DTR</title>
   <style>
     * { box-sizing: border-box; }
     body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; display: flex; justify-content: center; padding: 20px; margin: 0; }
@@ -15,6 +15,7 @@
     input { width: 100%; padding: 14px; font-size: 1.1rem; border: 2px solid #ccd0d5; border-radius: 8px; text-align: center; margin-bottom: 14px; }
     input:focus { border-color: #0066cc; outline: none; }
     button { padding: 14px; font-size: 1rem; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; color: white; transition: 0.2s; }
+    .logo { max-width: 150px; max-height: 75px; margin-bottom: 10px; object-fit: contain; }
     .btn-login { width: 100%; background: #0066cc; }
     .btn-retry { width: 100%; background: #6c757d; padding: 10px; font-size: 0.9rem; margin-bottom: 12px; }
     .btn-in { width: 48%; background: #28a745; }
@@ -31,6 +32,7 @@
 <body>
 
 <div class="card">
+  <img src="https://drive.google.com/thumbnail?id=1GZfgBcTxt7BQ1uEIxmAYs0JXTF3Hs0G2&sz=w400" alt="Whyfi Ops" class="logo">
   <h2>Photo DTR</h2>
   <div id="clock">Loading time...</div>
 
