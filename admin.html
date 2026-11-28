@@ -17,11 +17,9 @@
     .err { color: #dc3545; font-weight: bold; }
     .hidden { display: none !important; }
 
-    /* Filter Grid */
     .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #dee2e6; margin-bottom: 15px; }
     .filter-grid label { font-size: 0.85rem; font-weight: bold; color: #495057; display: block; margin-bottom: 4px; }
 
-    /* Electronic Time Card Print Layout */
     .timecard-sheet { background: white; padding: 20px; border: 1px solid #ccc; font-size: 12px; color: #000; overflow-x: auto; margin-top: 15px; }
     .tc-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 8px; }
     .tc-title { font-size: 20px; font-weight: bold; }
@@ -44,15 +42,13 @@
 <body>
 
 <div class="admin-card">
-  <!-- Admin PIN Gate -->
   <div id="adminPinBox" style="max-width: 340px; margin: 30px auto; text-align: center;">
     <h2>Admin Attendance Portal</h2>
     <input type="password" id="adminPinInput" placeholder="Enter Admin PIN" style="text-align:center;" onkeyup="if(event.key==='Enter') verifyAdminPin()">
-    <button class="btn-primary" style="width: 100%;" onclick="verifyAdminPin()">Unlock Admin Menu</button>
+    <button type="button" class="btn-primary" style="width: 100%;" onclick="verifyAdminPin()">Unlock Admin Menu</button>
     <p id="adminPinErr" class="err"></p>
   </div>
 
-  <!-- Admin Dashboard -->
   <div id="adminDashboard" class="hidden">
     <div class="no-print">
       <h2>Electronic Time Card Generator</h2>
@@ -84,13 +80,12 @@
       </div>
 
       <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
-        <button class="btn-primary" onclick="loadTimeCard()">Generate Time Card</button>
-        <button class="btn-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+        <button type="button" class="btn-primary" onclick="loadTimeCard()">Generate Time Card</button>
+        <button type="button" class="btn-print" onclick="window.print()">🖨️ Print / Save PDF</button>
       </div>
       <p id="adminStatus" style="font-weight: bold;"></p>
     </div>
 
-    <!-- Printable Time Card Container -->
     <div id="timecardOutput" class="timecard-sheet hidden"></div>
   </div>
 </div>
@@ -98,7 +93,6 @@
 <script>
   const API_URL = 'https://google.com';
 
-  // Initialize default month to current month
   const nowInit = new Date();
   document.getElementById('cutoffMonth').value = `${nowInit.getFullYear()}-${String(nowInit.getMonth() + 1).padStart(2, '0')}`;
   updateCutoffDates();
@@ -106,19 +100,28 @@
   async function verifyAdminPin() {
     const pin = document.getElementById('adminPinInput').value.trim();
     const errEl = document.getElementById('adminPinErr');
+    if (!pin) {
+      errEl.innerText = "Please enter the Admin PIN.";
+      return;
+    }
+    errEl.style.color = "#0066cc";
     errEl.innerText = "Checking PIN...";
 
     try {
-      const res = await fetch(`${API_URL}?action=adminLogin&pin=${encodeURIComponent(pin)}`).then(r => r.json());
+      const response = await fetch(`${API_URL}?action=adminLogin&pin=${encodeURIComponent(pin)}`);
+      const res = await response.json();
       if (res.valid) {
+        errEl.innerText = "";
         document.getElementById('adminPinBox').classList.add('hidden');
         document.getElementById('adminDashboard').classList.remove('hidden');
         fetchEmployees();
       } else {
+        errEl.style.color = "#dc3545";
         errEl.innerText = "Incorrect Admin PIN.";
       }
     } catch (e) {
-      errEl.innerText = "Connection error. Check API URL.";
+      errEl.style.color = "#dc3545";
+      errEl.innerText = "Connection error: " + e.message;
     }
   }
 
@@ -231,4 +234,3 @@
             Date: ${data.period}
           </div>
         </div>
-        <div class="tc-meta">
