@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Employee Dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px Arial,sans-serif;
+background:#f1f5f9;color:#243047}header{background:#31326f;color:white;
+padding:22px 6%;display:flex;justify-content:space-between;align-items:center}
+header h2{margin:0}main{max-width:1100px;margin:auto;padding:24px}
+.panel{background:white;padding:22px;border-radius:12px;margin-bottom:18px;
+box-shadow:0 3px 14px #18284a0b}h2,h3{margin-top:0}label{display:block;
+margin:12px 0 5px;font-weight:bold}input,select,textarea,button{font:inherit;
+padding:10px;border:1px solid #d4dce7;border-radius:7px;width:100%}
+button{background:#31326f;color:white;border:0;cursor:pointer;margin-top:12px}
+button:hover{background:#4b4d98}.grid{display:grid;grid-template-columns:
+repeat(auto-fit,minmax(180px,1fr));gap:12px}.stats{background:#e6f5f1;
+padding:16px;border-radius:9px}.stats strong{display:block;font-size:25px}
+table{border-collapse:collapse;width:100%;min-width:600px}th,td{text-align:left;
+padding:12px;border-bottom:1px solid #e2e8f0}th{background:#f1f5f9}
+.scroll{overflow:auto}.status{font-size:12px;background:#e2e8f0;padding:5px 8px;
+border-radius:12px}.muted{color:#64748b;font-size:12px}
+.actions button{width:auto;margin:2px;padding:8px 12px}.hidden{display:none}
+</style>
+</head>
+<body>
+<header><div><h2>Employee Portal</h2>
+<div>Requests &amp; Approvals</div></div>
+<a href="index.html" style="color:white">Home</a></header>
+<main>
+<section class="panel">
+<h3>Dashboard access</h3>
+<p class="muted">Demo role selector — replace with authenticated roles in production.</p>
+<div class="grid">
+<div><label>Employee name</label><input id="employee" placeholder="Employee name"></div>
+<div><label>Access level</label><select id="role">
+<option>Staff</option><option>Manager</option><option>Admin</option>
+</select></div>
+</div>
+</section>
+<section class="grid" id="stats"></section>
+<section class="panel" id="filing">
+<h3>File a request</h3>
+<form id="form">
+<label>Request type</label>
+<select id="type">
+<option value="Business">Official Business Trip</option>
+<option value="Missed">Missed Time In / Time Out</option>
+<option value="Overtime">Overtime</option>
+<option value="Leave">Leave</option>
+</select>
+<div id="leaveField" class="hidden">
+<label>Leave type</label>
+<select id="leave"><option>Vacation Leave</option><option>Sick Leave</option>
+<option>Paternity Leave</option><option>Maternity Leave</option></select>
+</div>
+<div class="grid">
+<div><label>Date</label><input type="date" id="date" required></div>
+<div><label>Start time (if applicable)</label><input type="time" id="start"></div>
+<div><label>End time (if applicable)</label><input type="time" id="end"></div>
+</div>
+<label>Reason / details</label>
+<textarea id="reason" rows="3" required></textarea>
+<button type="submit">Submit request</button>
+</form>
+</section>
+<section class="panel">
+<h3>Request register</h3>
+<div class="scroll"><table>
+<thead><tr><th>Employee</th><th>Request</th><th>Date</th><th>Details</th>
+<th>Status</th><th>Action</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let requests=JSON.parse(localStorage.getItem("employeeRequests")||"[]");
+const save=()=>localStorage.setItem("employeeRequests",JSON.stringify(requests));
+const labels={Business:"Official Business Trip",Missed:"Missed Time",
+Overtime:"Overtime",Leave:"Leave"};
+function visible(){
+ let r=$("role").value;
+ if(r==="Staff")return requests.filter(x=>x.employee===$("employee").value.trim());
+ if(r==="Manager")return requests.filter(x=>x.type!=="Missed");
+ return requests.filter(x=>x.type!=="Missed");
+}
+function render(){
+ $("filing").classList.toggle("hidden",$("role").value!=="Staff");
+ let a=visible(),pending=a.filter(x=>x.status.includes("Pending")).length;
+ $("stats").innerHTML=["Total requests","Pending","Approved"].map((s,i)=>
+ '<div class="stats"><strong>'+[a.length,pending,
+ a.filter(x=>x.status==="Approved").length][i]+'</strong>'+s+'</div>').join("");
+ $("rows").replaceChildren();
+ a.forEach(x=>{
+ let tr=document.createElement("tr");
+ [x.employee,x.type==="Leave"?x.leave:labels[x.type],x.date,
+ x.reason,x.status].forEach(v=>{let td=document.createElement("td");
+ td.textContent=v;tr.append(td)});
+ let td=document.createElement("td");td.className="actions";
+ let role=$("role").value;
+ let can=(role==="Manager"&&x.status==="Pending Manager")||
+ (role==="Admin"&&x.status==="Pending Admin");
+ if(can){
+ ["Approve","Reject"].forEach(action=>{
+ let b=document.createElement("button");b.textContent=action;
+ b.onclick=()=>{
+ x.status=action==="Reject"?"Rejected":
+ role==="Manager"?"Pending Admin":"Approved";
+ save();render();
+ };td.append(b);
+ });
+ }
+ tr.append(td);$("rows").append(tr);
+ });
+}
+$("type").onchange=()=>$("leaveField").classList.toggle("hidden",$("type").value!=="Leave");
+$("role").onchange=render;$("employee").oninput=render;
+$("form").onsubmit=e=>{
+ e.preventDefault();
+ let employee=$("employee").value.trim();
+ if(!employee){alert("Enter employee name.");return}
+ requests.push({employee,type:$("type").value,leave:$("leave").value,
+ date:$("date").value,start:$("start").value,end:$("end").value,
+ reason:$("reason").value,status:$("type").value==="Missed"?
+ "Pending Manager":"Pending Manager"});
+ save();$("reason").value="";render();
+};
+render();
+</script>
+</body>
+</html>
