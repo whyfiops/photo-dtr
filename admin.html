@@ -7,7 +7,7 @@
   <style>
     * { box-sizing: border-box; }
     body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; display: flex; justify-content: center; }
-    .admin-card { background: #fff; padding: 25px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); width: 100%; max-width: 950px; }
+    .admin-card { background: #fff; padding: 25px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); width: 100%; max-width: 820px; }
     h2 { margin: 0 0 15px 0; color: #1c1e21; }
     input, select { width: 100%; padding: 12px; font-size: 1rem; border: 2px solid #ccd0d5; border-radius: 8px; margin-bottom: 12px; }
     button { padding: 12px 20px; font-size: 1rem; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; color: #fff; }
@@ -15,18 +15,22 @@
     .btn-print { background: #28a745; }
     .err { color: #dc3545; font-weight: bold; }
     .hidden { display: none !important; }
-    .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #dee2e6; margin-bottom: 15px; }
+    .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #dee2e6; margin-bottom: 15px; }
     .filter-grid label { font-size: 0.85rem; font-weight: bold; color: #495057; display: block; margin-bottom: 4px; }
-    .timecard-sheet { background: #fff; padding: 20px; border: 1px solid #ccc; font-size: 12px; color: #000; overflow-x: auto; margin-top: 15px; }
-    .tc-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 8px; }
+
+    /* Simplified Time Card Print Layout */
+    .timecard-sheet { background: #fff; padding: 24px; border: 1px solid #ccc; font-size: 13px; color: #000; overflow-x: auto; margin-top: 15px; }
+    .tc-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 12px; }
     .tc-title { font-size: 20px; font-weight: bold; }
-    .tc-meta { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 8px; flex-wrap: wrap; gap: 10px; }
-    table.tc-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-    table.tc-table th, table.tc-table td { border: 1px solid #999; padding: 4px 6px; text-align: center; }
+    .tc-meta { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
+    table.tc-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+    table.tc-table th, table.tc-table td { border: 1px solid #999; padding: 6px 8px; text-align: center; }
     table.tc-table th { background: #f1f3f5; font-weight: bold; }
     .late-red { color: #d9534f; font-weight: bold; }
-    .tc-summary-wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-    .tc-footer { margin-top: 30px; display: flex; justify-content: space-between; border-top: 1px solid #000; padding-top: 6px; font-size: 11px; }
+    .tc-summary { width: 100%; max-width: 450px; margin-left: auto; }
+    .tc-sig { margin-top: 40px; display: flex; justify-content: space-between; text-align: center; padding: 0 20px; }
+    .tc-footer { margin-top: 25px; display: flex; justify-content: space-between; border-top: 1px solid #ccc; padding-top: 8px; font-size: 11px; color: #555; }
+
     @media print {
       body { background: #fff; padding: 0; }
       .no-print { display: none !important; }
@@ -82,7 +86,65 @@
       <p id="adminStatus" style="font-weight: bold;"></p>
     </div>
 
-    <div id="timecardOutput" class="timecard-sheet hidden"></div>
+    <div id="timecardOutput" class="timecard-sheet hidden">
+      <div class="tc-header">
+        <div class="tc-title">Electronic Time Card</div>
+        <div style="text-align:right;">
+          <strong>Whyfi Ops Communication Inc.</strong><br>
+          <span>Cutoff: <span id="tcPeriod"></span></span>
+        </div>
+      </div>
+
+      <div class="tc-meta">
+        <div>Employee ID: <span id="tcUserId"></span></div>
+        <div>Name: <span id="tcUserName"></span></div>
+        <div>Department: <span id="tcDept"></span></div>
+      </div>
+
+      <table class="tc-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Day Type</th>
+            <th>Time In</th>
+            <th>Time Out</th>
+            <th>Work Hrs</th>
+            <th>Late / Early</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tcRowsBody"></tbody>
+      </table>
+
+      <table class="tc-table tc-summary">
+        <thead>
+          <tr>
+            <th>Present Days</th>
+            <th>Absent Days</th>
+            <th>Total Work Hrs</th>
+            <th>Total Late/Early</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="font-weight:bold;">
+            <td id="sumPresent"></td>
+            <td id="sumAbsent"></td>
+            <td id="sumWork"></td>
+            <td id="sumDeductions"></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="tc-sig">
+        <div>___________________________<br>Supervisor Signature</div>
+        <div>___________________________<br><span id="tcSigName"></span></div>
+      </div>
+
+      <div class="tc-footer">
+        <div>Printed: <span id="tcPrintedAt"></span></div>
+        <div>Ravenous Communication Inc - Whyfi Ops Communication Inc</div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -107,27 +169,27 @@ async function verifyAdminPin() {
   const pin = document.getElementById("adminPinInput").value.trim();
   const errEl = document.getElementById("adminPinErr");
   if (!pin) {
-    errEl.innerText = "Please enter the Admin PIN.";
+    errEl.textContent = "Please enter the Admin PIN.";
     return;
   }
   errEl.style.color = "#0066cc";
-  errEl.innerText = "Checking PIN...";
+  errEl.textContent = "Checking PIN...";
 
   try {
     const response = await fetch(API_URL + "?action=adminLogin&pin=" + encodeURIComponent(pin));
     const res = await response.json();
     if (res.valid) {
-      errEl.innerText = "";
+      errEl.textContent = "";
       document.getElementById("adminPinBox").classList.add("hidden");
       document.getElementById("adminDashboard").classList.remove("hidden");
       fetchEmployees();
     } else {
       errEl.style.color = "#dc3545";
-      errEl.innerText = "Incorrect Admin PIN.";
+      errEl.textContent = "Incorrect Admin PIN.";
     }
   } catch (e) {
     errEl.style.color = "#dc3545";
-    errEl.innerText = "Connection error: " + e.message;
+    errEl.textContent = "Connection error: " + e.message;
   }
 }
 
@@ -135,9 +197,15 @@ async function fetchEmployees() {
   const sel = document.getElementById("adminEmpSelect");
   try {
     const list = await fetch(API_URL + "?action=getEmployees").then(r => r.json());
-    sel.innerHTML = list.map(emp => "<option value='" + emp.id + "'>" + emp.id + " - " + emp.name + "</option>").join("");
+    sel.innerHTML = "";
+    list.forEach(function(emp) {
+      const opt = document.createElement("option");
+      opt.value = emp.id;
+      opt.textContent = emp.id + " - " + emp.name;
+      sel.appendChild(opt);
+    });
   } catch (e) {
-    sel.innerHTML = "<option value=''>Error loading employees</option>";
+    sel.textContent = "Error loading employees";
   }
 }
 
@@ -178,85 +246,68 @@ function updateCutoffDates() {
   }
 }
 
-async function loadTimeCard() {
-  const empId = document.getElementById("adminEmpSelect").value;
-  const startDate = document.getElementById("startDateInput").value;
-  const endDate = document.getElementById("endDateInput").value;
-  const statusEl = document.getElementById("adminStatus");
-  const outEl = document.getElementById("timecardOutput");
-
-  if (!empId || !startDate || !endDate) {
-    statusEl.style.color = "#dc3545";
-    statusEl.innerText = "Please select an employee and valid dates.";
-    return;
-  }
-
-  statusEl.style.color = "#0066cc";
-  statusEl.innerText = "Generating Electronic Time Card...";
-  outEl.classList.add("hidden");
-
-  try {
-    const url = API_URL + "?action=generateDTR&empId=" + encodeURIComponent(empId) + "&startDate=" + startDate + "&endDate=" + endDate;
-    const data = await fetch(url).then(r => r.json());
-
-    if (!data.success) {
-      statusEl.style.color = "#dc3545";
-      statusEl.innerText = data.error;
-      return;
-    }
-
-    statusEl.innerText = "";
-    const s = data.summary;
-    const totDays = s.workdayTotal + s.restdayTotal;
-    const totPresent = s.workdayPresent + s.restdayPresent;
-    const totWork = (s.workdayHours + s.restdayHours).toFixed(2);
-    const totLate = (s.workdayLate + s.restdayLate).toFixed(2);
-    const totEarly = (s.workdayEarly + s.restdayEarly).toFixed(2);
-    const absentHrs = (s.workdayAbsent * 8).toFixed(2);
-
-    let rowsHtml = "";
-    for (let i = 0; i < data.rows.length; i++) {
-      const r = data.rows[i];
-      const lateCls = r.late ? "late-red" : "";
-      const lateEarly = (r.late || r.early) ? (r.late + " " + r.early).trim() : "";
-      rowsHtml += "<tr>" +
-        "<td style='text-align:left;'>" + r.date + "</td>" +
-        "<td>" + r.dayType + "</td>" +
-        "<td>" + r.sche + "</td>" +
-        "<td class='" + lateCls + "'>" + r.inTime + "</td>" +
-        "<td></td><td></td>" +
-        "<td>" + r.outTime + "</td>" +
-        "<td></td><td></td>" +
-        "<td>" + r.work + "</td>" +
-        "<td></td>" +
-        "<td>" + lateEarly + "</td>" +
-        "<td>" + r.leaveTaken + "</td>" +
-        "<td></td></tr>";
-    }
-
-    outEl.innerHTML =
-      "<div class='tc-header'><div class='tc-title'>Electronic Time Card</div><div style='text-align:right;'><strong>WHYFI OPS v3.3</strong><br>Date: " + data.period + "</div></div>" +
-      "<div class='tc-meta'><div>User ID: " + data.userId + " &nbsp;&nbsp;|&nbsp;&nbsp; √ = Excused</div><div>Name: " + data.name + "</div><div>Department: " + data.dept + "</div></div>" +
-      "<table class='tc-table'><thead><tr><th>Date</th><th>Day Type</th><th>Sche</th><th>In</th><th>Break</th><th>Resume</th><th>Out</th><th>OT</th><th>Done</th><th>Work</th><th>Overtime / Diff OT</th><th>Late In / Early Out</th><th>Leave Taken</th><th>Remark</th></tr></thead><tbody>" + rowsHtml + "</tbody></table>" +
-      "<div class='tc-summary-wrap'>" +
-        "<table class='tc-table' style='width:65%;'><thead><tr><th>Day Type</th><th>Total Days</th><th>Present</th><th>Absent</th><th>Work</th><th>Overtime</th><th>Diff OT</th><th>Late In</th><th>Early Out</th><th>Rate/Hr</th></tr></thead><tbody>" +
-        "<tr><td>Workday</td><td>" + s.workdayTotal + "</td><td>" + (s.workdayPresent || "") + "</td><td>" + (s.workdayAbsent || "") + "</td><td>" + s.workdayHours.toFixed(2) + "</td><td></td><td></td><td>" + (s.workdayLate > 0 ? s.workdayLate.toFixed(2) : "") + "</td><td>" + (s.workdayEarly > 0 ? s.workdayEarly.toFixed(2) : "") + "</td><td></td></tr>" +
-        "<tr><td>Holiday</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>" +
-        "<tr><td>Restday</td><td>" + s.restdayTotal + "</td><td>" + (s.restdayPresent || "") + "</td><td></td><td>" + (s.restdayHours > 0 ? s.restdayHours.toFixed(2) : "") + "</td><td></td><td></td><td>" + (s.restdayLate > 0 ? s.restdayLate.toFixed(2) : "") + "</td><td>" + (s.restdayEarly > 0 ? s.restdayEarly.toFixed(2) : "") + "</td><td></td></tr>" +
-        "<tr><td>Offday</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>" +
-        "<tr style='font-weight:bold; background:#f8f9fa;'><td>Total</td><td>" + totDays + "</td><td>" + totPresent + "</td><td>" + s.workdayAbsent + "</td><td>" + totWork + "</td><td>0.00</td><td>0.00</td><td>" + totLate + "</td><td>" + totEarly + "</td><td></td></tr>" +
-        "</tbody></table>" +
-        "<table class='tc-table' style='width:30%;'><thead><tr><th>Leave Type</th><th>Hours</th></tr></thead><tbody><tr><td>Absent</td><td>" + absentHrs + "</td></tr><tr><td>Vacation Leave</td><td>0.00</td></tr></tbody></table>" +
-      "</div>" +
-      "<div style='margin-top:35px; display:flex; justify-content:flex-end; gap:60px; text-align:center;'><div>___________________________<br>Supervisor/Date</div><div>___________________________<br>" + data.name + "</div></div>" +
-      "<div class='tc-footer'><div>Printed " + data.printedAt + "</div><div>Ravenous Communication Inc - Whyfi Ops Communication Inc</div><div>Total Absent Hrs: " + absentHrs + "</div></div>";
-
-    outEl.classList.remove("hidden");
-  } catch (e) {
-    statusEl.style.color = "#dc3545";
-    statusEl.innerText = "Error generating report: " + e.message;
-  }
+function addCell(tr, text, className, alignLeft) {
+  const td = document.createElement("td");
+td.textContent = text || "";
+if (className) td.className = className;
+if (alignLeft) td.style.textAlign = "left";
+tr.appendChild(td);
 }
-</script>
-</body>
-</html>
+async function loadTimeCard() {
+const empId = document.getElementById("adminEmpSelect").value;
+const startDate = document.getElementById("startDateInput").value;
+const endDate = document.getElementById("endDateInput").value;
+const statusEl = document.getElementById("adminStatus");
+const outEl = document.getElementById("timecardOutput");
+if (!empId || !startDate || !endDate) {
+statusEl.style.color = "#dc3545";
+statusEl.textContent = "Please select an employee and valid dates.";
+return;
+}
+statusEl.style.color = "#0066cc";
+statusEl.textContent = "Generating Time Card...";
+outEl.classList.add("hidden");
+try {
+const url = API_URL + "?action=generateDTR&empId=" + encodeURIComponent(empId) + "&startDate=" + startDate + "&endDate=" + endDate;
+const data = await fetch(url).then(r => r.json());
+if (!data.success) {
+statusEl.style.color = "#dc3545";
+statusEl.textContent = data.error;
+return;
+}
+statusEl.textContent = "";
+const s = data.summary;
+const totPresent = s.workdayPresent + s.restdayPresent;
+const totWork = (s.workdayHours + s.restdayHours).toFixed(2);
+const totDeductions = (s.workdayLate + s.restdayLate + s.workdayEarly + s.restdayEarly).toFixed(2);
+document.getElementById("tcPeriod").textContent = data.period;
+document.getElementById("tcUserId").textContent = data.userId;
+document.getElementById("tcUserName").textContent = data.name;
+document.getElementById("tcDept").textContent = data.dept;
+document.getElementById("tcSigName").textContent = data.name;
+document.getElementById("tcPrintedAt").textContent = data.printedAt;
+document.getElementById("sumPresent").textContent = totPresent;
+document.getElementById("sumAbsent").textContent = s.workdayAbsent;
+document.getElementById("sumWork").textContent = totWork + " hrs";
+document.getElementById("sumDeductions").textContent = totDeductions + " hrs";
+const rowsBody = document.getElementById("tcRowsBody");
+rowsBody.innerHTML = "";
+data.rows.forEach(function(r) {
+const tr = document.createElement("tr");
+const lateEarly = (r.late || r.early) ? (r.late + " " + r.early).trim() : "-";
+const statusText = r.leaveTaken ? r.leaveTaken : (r.inTime ? "Present" : "-");
+addCell(tr, r.date, "", true);
+addCell(tr, r.dayType);
+addCell(tr, r.inTime || "-", r.late ? "late-red" : "");
+addCell(tr, r.outTime || "-");
+addCell(tr, r.work || "-");
+addCell(tr, lateEarly);
+addCell(tr, statusText, r.leaveTaken ? "late-red" : "");
+rowsBody.appendChild(tr);
+});
+outEl.classList.remove("hidden");
+} catch (e) {
+statusEl.style.color = "#dc3545";
+statusEl.textContent = "Error generating report: " + e.message;
+}
+}
