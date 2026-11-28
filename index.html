@@ -61,7 +61,7 @@
 </div>
 
 <script>
-  const API_URL = 'https://google.com';
+  const API_URL = 'PASTE_YOUR_NEW_EXEC_URL_HERE';
 
   let currentEmp = { id: '', name: '' };
   let userLocation = null;
@@ -81,7 +81,7 @@
     const btn = document.getElementById('loginBtn');
 
     if (!/^10\d{3}$/.test(id)) {
-      errEl.innerText = "Invalid ID format. Must be 10XXX (e.g., 10001).";
+      errEl.innerText = "Invalid ID format. Must be 10XXX (e.g., 10068).";
       return;
     }
 
@@ -92,7 +92,10 @@
     requestHardware();
 
     try {
-      const response = await fetch(`${API_URL}?action=verify&empId=${encodeURIComponent(id)}`);
+      const response = await fetch(`${API_URL}?action=verify&empId=${encodeURIComponent(id)}`, {
+        method: 'GET',
+        redirect: 'follow'
+      });
       const res = await response.json();
 
       if (res.valid) {
@@ -107,7 +110,7 @@
         btn.innerText = "Verify ID & Start Camera";
       }
     } catch (err) {
-      errEl.innerText = "Connection error. Check API URL & deployment.";
+      errEl.innerText = "Connection error: " + err.message;
       btn.disabled = false;
       btn.innerText = "Verify ID & Start Camera";
     }
@@ -219,6 +222,7 @@
     try {
       const response = await fetch(API_URL, {
         method: 'POST',
+        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
@@ -236,7 +240,7 @@
       }
     } catch (err) {
       statusEl.style.color = "#dc3545";
-      statusEl.innerText = "Network error while saving.";
+      statusEl.innerText = "Network error: " + err.message;
       document.getElementById('retryBtn').disabled = false;
       validateButtons();
     }
